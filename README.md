@@ -1,21 +1,23 @@
 # Customer Churn Prediction
 
-This project predicts whether a telecom customer is likely to leave the company (churn) based on customer information such as tenure, contract type, internet service, monthly charges and other service-related features.
+An end-to-end Machine Learning project that predicts whether a telecom customer is likely to churn based on customer demographics, services subscribed, contract type, tenure, and billing information.
 
-The project was built as an end-to-end machine learning application using Python and Flask. It includes the complete ML workflow, from data preprocessing to model deployment through a simple web interface.
+The application includes the complete machine learning workflow from data preprocessing to model prediction through a simple Flask web application.
 
 ---
 
 ## Features
 
 - End-to-End Machine Learning Pipeline
-- Data Preprocessing
-- Feature Transformation
+- Data Ingestion
+- Data Transformation
+- Feature Engineering
 - Multiple Model Training
-- Automatic Best Model Selection
+- Best Model Selection
 - Customer Churn Prediction
-- Churn Probability Score
+- Churn Probability Prediction
 - Flask Web Application
+- Responsive User Interface
 
 ---
 
@@ -27,6 +29,7 @@ The project was built as an end-to-end machine learning application using Python
 - Scikit-learn
 - XGBoost
 - CatBoost
+- LightGBM
 - Flask
 - HTML
 - Bootstrap
@@ -35,7 +38,7 @@ The project was built as an end-to-end machine learning application using Python
 
 ## Project Workflow
 
-```
+```text
 Dataset
    ↓
 Data Ingestion
@@ -67,25 +70,37 @@ The following algorithms were trained and compared:
 - XGBoost
 - CatBoost
 
-After evaluation, **Logistic Regression** achieved the best performance with an accuracy of approximately **82.11%**.
+**Best Model:** Logistic Regression
+
+**Accuracy:** 82.11%
+
+---
+
+## Dataset
+
+This project uses the **Telco Customer Churn Dataset**.
+
+**Target Variable:** `Churn`
+
+The dataset contains customer demographic information, subscribed services, billing details, and customer churn status.
 
 ---
 
 ## Running the Project
 
-Clone the repository
+### Clone the repository
 
 ```bash
 git clone https://github.com/digvijay-data/customer-churn-prediction.git
 ```
 
-Install dependencies
+### Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Run the application
+### Run the application
 
 ```bash
 python app.py
@@ -93,36 +108,34 @@ python app.py
 
 Open your browser and visit:
 
-```
+```text
 http://127.0.0.1:5000
 ```
 
 ---
 
-## Dataset
-
-This project uses the **Telco Customer Churn** dataset.
-
-**Target Variable:** `Churn`
-
-The dataset contains customer demographic information, subscribed services, billing details, and customer churn status.
-
-```
-
 ## Project Structure
 
-```
+```text
 Customer-Churn-Prediction/
-
-│── artifacts/
-│── notebook/
-│── src/
-│── templates/
-│── static/
-│── app.py
-│── requirements.txt
-│── setup.py
-│── README.md
+│
+├── artifacts/
+├── notebook/
+├── src/
+│   ├── components/
+│   ├── pipeline/
+│   ├── logger.py
+│   ├── exception.py
+│   └── utils.py
+│
+├── templates/
+│   └── home.html
+│
+├── static/
+├── app.py
+├── requirements.txt
+├── setup.py
+└── README.md
 ```
 
 ---
@@ -130,9 +143,9 @@ Customer-Churn-Prediction/
 ## Future Improvements
 
 - Hyperparameter Tuning
-- Model Deployment on Cloud
-- Customer Retention Recommendation System
-- LLM Integration
+- Docker Support
+- Cloud Deployment
+- LLM-powered Customer Retention Assistant
 
 ---
 
@@ -141,4 +154,3 @@ Customer-Churn-Prediction/
 **Digvijay Singh Chauhan**
 
 AI & Machine Learning Enthusiast
-
