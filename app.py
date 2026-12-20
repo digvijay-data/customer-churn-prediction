@@ -6,7 +6,8 @@ Run:  python app.py   (or: gunicorn app:app)
 import json
 import os
 
-from flask import Flask, jsonify, render_template, request
+import pandas as pd
+from flask import Flask, Response, jsonify, render_template, request
 
 from src.config import ALLOWED_VALUES, METRICS_PATH
 from src.pipeline.predict_pipeline import PredictPipeline, ValidationError
@@ -113,6 +114,70 @@ def api_predict():
         return jsonify(pipeline.predict_one(payload))
     except ValidationError as e:
         return jsonify({"error": str(e)}), 400
+
+
+MAX_BATCH_ROWS = 5000
+
+
+def _read_upload():
+    file = request.files.get("file")
+    if file is None or not file.filename:
+        raise ValueError("Choose a CSV file to upload.")
+    try:
+        df = pd.read_csv(file, dtype={"SeniorCitizen": "Int64"})
+    except Exception as e:  # malformed CSV
+        raise ValueError(f"Could not read the CSV: {e}") from e
+    if df.empty:
+        raise ValueError("The CSV has no rows.")
+    if len(df) > MAX_BATCH_ROWS:
+        raise ValueError(f"Please upload at most {MAX_BATCH_ROWS} rows.")
+    return df
+
+
+def _batch_summary(scored: pd.DataFrame) -> dict:
+    return {
+        "customers": int(len(scored)),
+        "predicted_churners": int(scored["predicted_churn"].sum()),
+        "high_risk": int((scored["risk_band"] == "High").sum()),
+        "revenue_at_risk_12m": round(float(scored["revenue_at_risk_12m"].sum()), 2),
+    }
+
+
+@app.route("/batch", methods=["GET", "POST"])
+def batch():
+    if request.method == "GET":
+        return render_template("batch.html", metrics=model_metrics())
+    try:
+        scored, errors = pipeline.predict_batch(_read_upload())
+    except ValueError as e:
+        return render_template("batch.html", error=str(e), metrics=model_metrics()), 400
+    if scored.empty:
+        return render_template("batch.html", error="No valid rows.", errors=errors, metrics=model_metrics()), 400
+    if request.form.get("format") == "csv":
+        return Response(scored.to_csv(index=False), mimetype="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=churn_scores.csv"})
+    return render_template("batch.html", rows=scored.head(50).to_dict(orient="records"),
+                           summary=_batch_summary(scored), errors=errors, metrics=model_metrics(),
+                           csv=scored.to_csv(index=False))
+
+
+@app.route("/sample.csv")
+def sample_csv():
+    with open(os.path.join(os.path.dirname(__file__), "data", "sample_batch.csv")) as f:
+        return Response(f.read(), mimetype="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=sample_batch.csv"})
+
+
+@app.route("/api/predict-batch", methods=["POST"])
+def api_predict_batch():
+    try:
+        scored, errors = pipeline.predict_batch(_read_upload())
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    if scored.empty:
+        return jsonify({"error": "No valid rows", "row_errors": errors}), 400
+    return jsonify({"summary": _batch_summary(scored), "row_errors": errors,
+                    "results": json.loads(scored.to_json(orient="records"))})
 
 
 @app.route("/health")

@@ -18,6 +18,7 @@ def test_form_prediction_shows_result():
     html = r.get_data(as_text=True)
     assert r.status_code == 200
     assert "High risk" in html and "Retention action" in html
+    assert "Why the model thinks so" in html and "Revenue at risk" in html
 
 
 def test_form_validation_error_is_shown():
@@ -40,3 +41,19 @@ def test_json_api():
 def test_health():
     body = client().get("/health").get_json()
     assert body["status"] == "ok" and body["model"]
+
+
+def test_batch_page_and_api():
+    from src.config import ROOT
+
+    c = client()
+    assert c.get("/batch").status_code == 200
+    assert c.get("/sample.csv").get_data(as_text=True).startswith("customerID,")
+    with open(ROOT / "data" / "sample_batch.csv", "rb") as f:
+        r = c.post("/batch", data={"file": (f, "s.csv")}, content_type="multipart/form-data")
+    assert r.status_code == 200 and "Customers scored" in r.get_data(as_text=True)
+    with open(ROOT / "data" / "sample_batch.csv", "rb") as f:
+        body = c.post("/api/predict-batch", data={"file": (f, "s.csv")}, content_type="multipart/form-data").get_json()
+    assert body["summary"]["customers"] == 40 and len(body["results"]) == 40
+    r = c.post("/api/predict-batch", data={}, content_type="multipart/form-data")
+    assert r.status_code == 400

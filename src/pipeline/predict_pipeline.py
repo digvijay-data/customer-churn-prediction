@@ -4,15 +4,18 @@ from functools import lru_cache
 
 import pandas as pd
 
+from src.components.features import add_features
 from src.config import (
     ALLOWED_VALUES,
     FEATURE_COLUMNS,
+    METRICS_PATH,
     MODEL_PATH,
     NUMERICAL_COLUMNS,
     PREPROCESSOR_PATH,
     SEGMENTS_PATH,
 )
 from src.exception import CustomException
+from src.pipeline.explain import DISPLAY, explain_customer
 from src.utils import load_object
 
 # What a retention team can actually do about each risk driver.
@@ -31,6 +34,19 @@ RETENTION_ACTIONS = {
     ("tenure_band", "0-6"): "Enrol in the first-90-days onboarding programme.",
     ("tenure_band", "7-12"): "Send a 1-year loyalty reward before the anniversary.",
 }
+
+
+@lru_cache(maxsize=1)
+def _load_metrics() -> dict:
+    try:
+        with open(METRICS_PATH) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+def decision_threshold() -> float:
+    return float(_load_metrics().get("threshold", 0.5))
 
 
 class ValidationError(ValueError):
@@ -57,6 +73,11 @@ def risk_band(probability: float) -> str:
     if probability >= 0.3:
         return "Medium"
     return "Low"
+
+
+def revenue_at_risk(probability: float, monthly_charges: float, months: int = 12) -> float:
+    """Expected revenue lost over the next `months` if nothing is done."""
+    return round(probability * monthly_charges * months, 2)
 
 
 def tenure_band(tenure: float) -> str:
@@ -97,27 +118,67 @@ def explain(customer: dict, top_n: int = 4) -> list[dict]:
     return drivers[:top_n]
 
 
+def driver_label(driver: dict) -> str:
+    """'tenure_band'/'0-6' -> 'Tenure 0-6 months'; 'PaymentMethod'/'Electronic check' -> 'Payment method: ...'."""
+    feature, value = driver["feature"], driver["value"]
+    if feature == "tenure_band":
+        return f"Tenure {value} months"
+    if feature == "SeniorCitizen":
+        return "Senior citizen"
+    return f"{DISPLAY.get(feature, feature)}: {value}"
+
+
 class PredictPipeline:
     def predict(self, features: pd.DataFrame):
+        """(labels at the tuned threshold, class probabilities)."""
         try:
             preprocessor, model = _load_artifacts()
-            data_scaled = preprocessor.transform(features)
-            return model.predict(data_scaled), model.predict_proba(data_scaled)
+            proba = model.predict_proba(preprocessor.transform(features))
+            return (proba[:, 1] >= decision_threshold()).astype(int), proba
         except Exception as e:
             raise CustomException(e, sys) from e
 
     def predict_one(self, customer: dict) -> dict:
         """Validate one customer, predict, and explain."""
-        data = CustomData.from_dict(customer)
-        df = data.get_data_as_dataframe()
+        df = CustomData.from_dict(customer).get_data_as_dataframe()
         prediction, probability = self.predict(df)
         p = float(probability[0][1])
+        preprocessor, model = _load_artifacts()
+        raw = add_features(df).iloc[0].to_dict()
         return {
             "churn": bool(prediction[0]),
             "probability": round(p, 4),
             "risk_band": risk_band(p),
+            "threshold": decision_threshold(),
+            "revenue_at_risk_12m": revenue_at_risk(p, float(df["MonthlyCharges"].iloc[0])),
+            "model_factors": explain_customer(preprocessor, model, df, raw),
             "drivers": explain(df.iloc[0].to_dict()),
         }
+
+    def predict_batch(self, df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+        """Score many customers. Invalid rows are skipped and reported, not fatal."""
+        rows, ids, errors = [], [], []
+        for i, record in enumerate(df.to_dict(orient="records"), start=1):
+            try:
+                rows.append(CustomData.from_dict(record).fields)
+                ids.append(record.get("customerID", f"row-{i}"))
+            except ValidationError as e:
+                errors.append(f"Row {i}: {e}")
+        if not rows:
+            return pd.DataFrame(), errors
+        clean = pd.DataFrame(rows)[FEATURE_COLUMNS]
+        _, proba = self.predict(clean)
+        p = proba[:, 1]
+        out = clean.copy()
+        out.insert(0, "customerID", ids)
+        out["churn_probability"] = p.round(4)
+        out["risk_band"] = [risk_band(x) for x in p]
+        out["predicted_churn"] = p >= decision_threshold()
+        out["revenue_at_risk_12m"] = (p * out["MonthlyCharges"] * 12).round(2)
+        out["top_driver"] = [
+            (lambda d: driver_label(d[0]) if d else "-")(explain(r)) for r in rows
+        ]
+        return out.sort_values("churn_probability", ascending=False).reset_index(drop=True), errors
 
 
 class CustomData:
@@ -126,7 +187,15 @@ class CustomData:
 
     @classmethod
     def from_dict(cls, raw: dict) -> "CustomData":
-        missing = [c for c in FEATURE_COLUMNS if raw.get(c) in (None, "")]
+        raw = dict(raw)
+        total = raw.get("TotalCharges")
+        if total is None or (isinstance(total, float) and total != total) or str(total).strip() == "":
+            # brand-new customers (tenure 0) have no TotalCharges yet in the source data
+            try:
+                raw["TotalCharges"] = float(raw.get("tenure")) * float(raw.get("MonthlyCharges"))
+            except (TypeError, ValueError):
+                pass
+        missing = [c for c in FEATURE_COLUMNS if raw.get(c) is None or str(raw.get(c)).strip() in ("", "nan")]
         if missing:
             raise ValidationError(f"Missing fields: {', '.join(missing)}")
         clean = {}

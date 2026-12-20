@@ -6,8 +6,9 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
+from src.components.features import ENGINEERED_CATEGORICAL, ENGINEERED_NUMERIC, add_features
 from src.config import (
     CATEGORICAL_COLUMNS,
     ID_COLUMN,
@@ -30,7 +31,7 @@ class DataTransformation:
         self.data_transformation_config = config or DataTransformationConfig()
 
     @staticmethod
-    def get_data_transformer_object() -> ColumnTransformer:
+    def get_data_transformer_object() -> Pipeline:
         num_pipeline = Pipeline(
             steps=[
                 ("imputer", SimpleImputer(strategy="median")),
@@ -43,12 +44,16 @@ class DataTransformation:
                 ("onehot", OneHotEncoder(handle_unknown="ignore")),
             ]
         )
-        return ColumnTransformer(
+        columns = ColumnTransformer(
             transformers=[
-                ("num_pipeline", num_pipeline, NUMERICAL_COLUMNS),
-                ("cat_pipeline", cat_pipeline, CATEGORICAL_COLUMNS),
+                ("num_pipeline", num_pipeline, NUMERICAL_COLUMNS + ENGINEERED_NUMERIC),
+                ("cat_pipeline", cat_pipeline, CATEGORICAL_COLUMNS + ENGINEERED_CATEGORICAL),
             ]
         )
+        return Pipeline(steps=[
+            ("features", FunctionTransformer(add_features)),
+            ("columns", columns),
+        ])
 
     def initiate_data_transformation(self, train_path, test_path):
         try:

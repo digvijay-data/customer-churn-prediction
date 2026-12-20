@@ -1,77 +1,142 @@
 {
-  "best_model": "LightGBM",
-  "selection_metric": "roc_auc",
+  "best_model": "CatBoost",
+  "selection": "highest 5-fold cross-validated ROC-AUC on the training set",
+  "threshold": 0.34,
   "best_metrics": {
-    "accuracy": 0.802,
-    "precision": 0.6644,
-    "recall": 0.5134,
-    "f1": 0.5792,
-    "roc_auc": 0.8438
+    "accuracy": 0.7779,
+    "precision": 0.5639,
+    "recall": 0.7193,
+    "f1": 0.6322,
+    "roc_auc": 0.8461
   },
+  "metrics_at_0_5": {
+    "accuracy": 0.8062,
+    "precision": 0.6747,
+    "recall": 0.5214,
+    "f1": 0.5882,
+    "roc_auc": 0.8461
+  },
+  "brier_score": 0.1347,
+  "capture_top_20pct": 0.508,
+  "capture_top_40pct": 0.7861,
   "confusion_matrix": {
-    "tn": 938,
-    "fp": 97,
-    "fn": 182,
-    "tp": 192
+    "tn": 827,
+    "fp": 208,
+    "fn": 105,
+    "tp": 269
   },
   "test_rows": 1409,
   "churn_rate_test": 0.2654,
   "models": {
     "Logistic Regression": {
-      "accuracy": 0.8055,
-      "precision": 0.6572,
-      "recall": 0.5588,
-      "f1": 0.604,
-      "roc_auc": 0.8419
+      "cv_roc_auc": 0.8474,
+      "accuracy": 0.8041,
+      "precision": 0.6633,
+      "recall": 0.5321,
+      "f1": 0.5905,
+      "roc_auc": 0.8457,
+      "params": {
+        "C": 0.6838,
+        "class_weight": null
+      }
     },
     "Decision Tree": {
-      "accuracy": 0.7928,
-      "precision": 0.6367,
-      "recall": 0.5107,
-      "f1": 0.5668,
-      "roc_auc": 0.8351
+      "cv_roc_auc": 0.8343,
+      "accuracy": 0.7892,
+      "precision": 0.6323,
+      "recall": 0.492,
+      "f1": 0.5534,
+      "roc_auc": 0.8279,
+      "params": {
+        "max_depth": 9,
+        "min_samples_leaf": 79
+      }
     },
     "Random Forest": {
-      "accuracy": 0.7999,
-      "precision": 0.6586,
-      "recall": 0.5107,
-      "f1": 0.5753,
-      "roc_auc": 0.842
+      "cv_roc_auc": 0.8476,
+      "accuracy": 0.8048,
+      "precision": 0.68,
+      "recall": 0.5,
+      "f1": 0.5763,
+      "roc_auc": 0.8449,
+      "params": {
+        "max_depth": 8,
+        "max_features": "sqrt",
+        "min_samples_leaf": 13
+      }
     },
     "Gradient Boosting": {
-      "accuracy": 0.8062,
-      "precision": 0.6735,
-      "recall": 0.5241,
-      "f1": 0.5895,
-      "roc_auc": 0.8434
+      "cv_roc_auc": 0.8491,
+      "accuracy": 0.8055,
+      "precision": 0.6761,
+      "recall": 0.5134,
+      "f1": 0.5836,
+      "roc_auc": 0.8465,
+      "params": {
+        "learning_rate": 0.0265,
+        "max_depth": 2,
+        "n_estimators": 363,
+        "subsample": 0.7103
+      }
     },
     "AdaBoost": {
-      "accuracy": 0.802,
-      "precision": 0.6518,
-      "recall": 0.5455,
-      "f1": 0.5939,
-      "roc_auc": 0.8433
+      "cv_roc_auc": 0.8494,
+      "accuracy": 0.7942,
+      "precision": 0.6419,
+      "recall": 0.508,
+      "f1": 0.5672,
+      "roc_auc": 0.8429,
+      "params": {
+        "learning_rate": 0.3179,
+        "n_estimators": 363
+      }
     },
     "XGBoost": {
-      "accuracy": 0.8006,
-      "precision": 0.6535,
-      "recall": 0.5294,
-      "f1": 0.5849,
-      "roc_auc": 0.8435
+      "cv_roc_auc": 0.8494,
+      "accuracy": 0.8077,
+      "precision": 0.6782,
+      "recall": 0.5241,
+      "f1": 0.5913,
+      "roc_auc": 0.8474,
+      "params": {
+        "colsample_bytree": 0.847,
+        "learning_rate": 0.0625,
+        "max_depth": 2,
+        "min_child_weight": 9,
+        "n_estimators": 198,
+        "subsample": 0.8574
+      }
     },
     "LightGBM": {
-      "accuracy": 0.802,
-      "precision": 0.6644,
-      "recall": 0.5134,
-      "f1": 0.5792,
-      "roc_auc": 0.8438
+      "cv_roc_auc": 0.8491,
+      "accuracy": 0.8105,
+      "precision": 0.6838,
+      "recall": 0.5321,
+      "f1": 0.5985,
+      "roc_auc": 0.8484,
+      "params": {
+        "colsample_bytree": 0.7335,
+        "learning_rate": 0.0139,
+        "min_child_samples": 12,
+        "n_estimators": 299,
+        "num_leaves": 8,
+        "reg_lambda": 1.4655,
+        "subsample": 0.9816,
+        "subsample_freq": 1
+      }
     },
     "CatBoost": {
-      "accuracy": 0.7963,
-      "precision": 0.6436,
+      "cv_roc_auc": 0.8499,
+      "accuracy": 0.8062,
+      "precision": 0.6747,
       "recall": 0.5214,
-      "f1": 0.5761,
-      "roc_auc": 0.8403
+      "f1": 0.5882,
+      "roc_auc": 0.8461,
+      "params": {
+        "depth": 4,
+        "l2_leaf_reg": 2.4289,
+        "learning_rate": 0.0207
+      }
     }
   }
 }

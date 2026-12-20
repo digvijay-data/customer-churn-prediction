@@ -29,9 +29,10 @@ metrics = json.loads(METRICS_PATH.read_text())
 seg = json.loads(SEGMENTS_PATH.read_text())
 
 # 1. Model comparison
-models = pd.DataFrame(metrics["models"]).T.sort_values("roc_auc")
+models = pd.DataFrame(metrics["models"]).T.drop(columns=["params"]).astype(float).sort_values("cv_roc_auc")
 fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-for ax, col, title in [(axes[0], "roc_auc", "ROC-AUC"), (axes[1], "f1", "F1 score (churn class)")]:
+for ax, col, title in [(axes[0], "cv_roc_auc", "5-fold CV ROC-AUC (used to choose)"),
+                       (axes[1], "roc_auc", "Test ROC-AUC (final check)")]:
     colours = [BLUE if n == metrics["best_model"] else GREY for n in models.index]
     ax.barh(models.index, models[col], color=colours)
     lo = models[col].min() - 0.03
@@ -39,7 +40,7 @@ for ax, col, title in [(axes[0], "roc_auc", "ROC-AUC"), (axes[1], "f1", "F1 scor
     for i, v in enumerate(models[col]):
         ax.text(v + 0.001, i, f"{v:.3f}", va="center", fontsize=9)
     ax.set_title(title)
-fig.suptitle(f"8 models on the same held-out test set ({metrics['test_rows']} customers)", fontsize=12)
+fig.suptitle("8 tuned models (randomised search, 15 settings each)", fontsize=12)
 fig.tight_layout()
 fig.savefig(OUT / "model_comparison.png", dpi=150)
 plt.close(fig)
@@ -53,10 +54,12 @@ fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
 RocCurveDisplay.from_estimator(model, x, y, ax=axes[0], curve_kwargs={"color": BLUE}, name=metrics["best_model"])
 axes[0].plot([0, 1], [0, 1], "--", color=GREY)
 axes[0].set_title("ROC curve")
-ConfusionMatrixDisplay.from_estimator(
-    model, x, y, ax=axes[1], display_labels=["Stays", "Churns"], cmap="Blues", colorbar=False
+threshold = metrics["threshold"]
+ConfusionMatrixDisplay.from_predictions(
+    y, (model.predict_proba(x)[:, 1] >= threshold).astype(int), ax=axes[1],
+    display_labels=["Stays", "Churns"], cmap="Blues", colorbar=False,
 )
-axes[1].set_title("Confusion matrix (threshold 0.5)")
+axes[1].set_title(f"Confusion matrix (tuned threshold {threshold})")
 fig.tight_layout()
 fig.savefig(OUT / "roc_confusion.png", dpi=150)
 plt.close(fig)

@@ -4,52 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Customer Churn Prediction</title>
-<style>
-  :root { --ink:#1b2430; --muted:#5f6b7a; --line:#e3e8ef; --bg:#f5f7fb; --brand:#2f5bea;
-          --high:#d64545; --medium:#e2a03f; --low:#2f9e6b; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-         color:var(--ink); background:var(--bg); }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:18px 32px;
-           display:flex; align-items:center; justify-content:space-between; }
-  header h1 { font-size:20px; margin:0; }
-  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
-  .badge { font-size:12px; background:#eef2ff; color:var(--brand); padding:6px 10px; border-radius:999px; }
-  main { display:grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap:24px; padding:24px 32px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 22px; }
-  h2 { font-size:15px; margin:0 0 14px; }
-  .samples { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
-  .samples a { font-size:12px; text-decoration:none; color:var(--ink); border:1px solid var(--line);
-               padding:6px 10px; border-radius:8px; background:#fafbfd; }
-  .samples a:hover { border-color:var(--brand); }
-  fieldset { border:none; padding:0; margin:0 0 14px; }
-  legend { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:8px; }
-  .grid { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px 14px; }
-  label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
-  select, input { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:7px;
-                  font-size:13px; background:#fff; color:var(--ink); }
-  button { background:var(--brand); color:#fff; border:none; border-radius:8px; padding:10px 22px;
-           font-size:14px; cursor:pointer; }
-  .error { background:#fdecec; color:#9b1c1c; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:13px; }
-  .result-top { display:flex; align-items:center; gap:18px; }
-  .gauge { width:120px; height:120px; border-radius:50%; display:grid; place-items:center;
-           background: conic-gradient(var(--c) calc(var(--p) * 1%), #edf0f5 0); }
-  .gauge div { width:92px; height:92px; border-radius:50%; background:#fff; display:grid; place-items:center;
-               font-size:24px; font-weight:700; }
-  .band { display:inline-block; font-weight:600; padding:4px 10px; border-radius:999px; color:#fff; font-size:13px; }
-  .verdict { font-size:17px; font-weight:600; margin:6px 0 0; }
-  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
-  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:.05em; }
-  .bar { height:6px; background:#edf0f5; border-radius:3px; margin-top:4px; }
-  .bar span { display:block; height:6px; border-radius:3px; background:var(--high); }
-  .muted { color:var(--muted); font-size:13px; }
-  .metrics { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
-  .metric { background:#fafbfd; border:1px solid var(--line); border-radius:8px; padding:10px; }
-  .metric b { display:block; font-size:18px; }
-  .metric span { font-size:11px; color:var(--muted); text-transform:uppercase; }
-  .stack { display:flex; flex-direction:column; gap:24px; }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <header>
@@ -57,7 +12,10 @@
     <h1>Customer Churn Prediction</h1>
     <p>Score a telecom customer's churn risk, see why, and get the retention action to take.</p>
   </div>
-  {% if metrics %}<span class="badge">Model: {{ metrics.best_model }} · ROC-AUC {{ "%.3f"|format(metrics.best_metrics.roc_auc) }}</span>{% endif %}
+  <div class="header-right">
+    <nav><a href="/" class="active">Single customer</a><a href="/batch">Batch scoring</a></nav>
+    {% if metrics %}<span class="badge">{{ metrics.best_model }} · ROC-AUC {{ "%.3f"|format(metrics.best_metrics.roc_auc) }}</span>{% endif %}
+  </div>
 </header>
 <main>
   <section class="card">
@@ -109,7 +67,25 @@
           <p class="muted">Probability this customer leaves, from the trained model.</p>
         </div>
       </div>
+      <div class="kpis">
+        <div class="metric"><b>${{ "{:,.0f}".format(result.revenue_at_risk_12m) }}</b><span>Revenue at risk (12 mo)</span></div>
+        <div class="metric"><b>{{ (result.threshold*100)|round(0)|int }}%</b><span>Decision threshold</span></div>
+        <div class="metric"><b>{{ 'Contact' if result.churn else 'Monitor' }}</b><span>Recommendation</span></div>
+      </div>
+      {% if result.model_factors %}
+      <h3>Why the model thinks so</h3>
+      {% set maxe = result.model_factors|map(attribute='effect')|map('abs')|max %}
+      {% for f in result.model_factors %}
+        <div class="factor">
+          <div><b>{{ f.label }}</b>: {{ f.value }}</div>
+          <div class="track"><span class="fill {{ 'up' if f.effect > 0 else 'down' }}" style="width:{{ (f.effect|abs / maxe * 50)|round(1) }}%"></span></div>
+          <div class="eff">{{ '+' if f.effect > 0 else '' }}{{ "%.2f"|format(f.effect) }}</div>
+        </div>
+      {% endfor %}
+      <p class="muted">Contributions in log-odds from the model (SHAP values). Red raises churn risk, green lowers it.</p>
+      {% endif %}
       {% if result.drivers %}
+      <h3>Segments with high churn, and what to do</h3>
       <table>
         <tr><th>Risk driver</th><th>Segment churn</th><th>Retention action</th></tr>
         {% for d in result.drivers %}

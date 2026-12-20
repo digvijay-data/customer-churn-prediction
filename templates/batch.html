@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch churn scoring</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Customer Churn Prediction</h1>
+    <p>Upload a customer list, get everyone's churn risk ranked, and download the call list.</p>
+  </div>
+  <div class="header-right">
+    <nav><a href="/">Single customer</a><a href="/batch" class="active">Batch scoring</a></nav>
+    {% if metrics %}<span class="badge">{{ metrics.best_model }} · ROC-AUC {{ "%.3f"|format(metrics.best_metrics.roc_auc) }}</span>{% endif %}
+  </div>
+</header>
+<main class="single">
+  <section class="card">
+    <h2>Upload customers (CSV with the 19 Telco columns, optional customerID)</h2>
+    <form action="/batch" method="POST" enctype="multipart/form-data" class="upload">
+      <input type="file" name="file" accept=".csv" required style="width:auto">
+      <button type="submit">Score customers</button>
+      <a class="btn-secondary" href="/sample.csv">Download sample CSV (40 customers)</a>
+    </form>
+    {% if error %}<div class="error" style="margin-top:12px">{{ error }}</div>{% endif %}
+  </section>
+
+  {% if summary %}
+  <section class="card">
+    <h2>Results</h2>
+    <div class="metrics" style="grid-template-columns: repeat(4, 1fr)">
+      <div class="metric"><b>{{ summary.customers }}</b><span>Customers scored</span></div>
+      <div class="metric"><b>{{ summary.predicted_churners }}</b><span>Predicted to churn</span></div>
+      <div class="metric"><b>{{ summary.high_risk }}</b><span>High risk (≥ 60%)</span></div>
+      <div class="metric"><b>${{ "{:,.0f}".format(summary.revenue_at_risk_12m) }}</b><span>Revenue at risk (12 mo)</span></div>
+    </div>
+    {% if errors %}<div class="warn" style="margin-top:12px">{{ errors|length }} row(s) skipped: {{ errors[:3]|join('; ') }}{% if errors|length > 3 %} …{% endif %}</div>{% endif %}
+    <p class="muted">Sorted by churn probability: start calling from the top. Showing up to 50 rows.
+      <a href="#" id="download">Download all results as CSV</a></p>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Customer</th><th>Churn prob.</th><th>Risk</th><th>Revenue at risk</th><th>Contract</th><th>Tenure</th><th>Monthly $</th><th>Top driver</th></tr>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.customerID }}</td>
+        <td><b>{{ (r.churn_probability*100)|round(1) }}%</b></td>
+        <td><span class="pill {{ r.risk_band }}">{{ r.risk_band }}</span></td>
+        <td>${{ "{:,.0f}".format(r.revenue_at_risk_12m) }}</td>
+        <td>{{ r.Contract }}</td>
+        <td>{{ r.tenure|int }}</td>
+        <td>{{ r.MonthlyCharges }}</td>
+        <td>{{ r.top_driver }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    </div>
+    <textarea id="csv" hidden>{{ csv }}</textarea>
+    <script>
+      document.getElementById("download").addEventListener("click", e => {
+        e.preventDefault();
+        const blob = new Blob([document.getElementById("csv").value], {type: "text/csv"});
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "churn_scores.csv"; a.click();
+      });
+    </script>
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>

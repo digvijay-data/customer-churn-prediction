@@ -57,4 +57,44 @@ def test_committed_model_meets_quality_bar():
     import json
 
     metrics = json.loads(METRICS_PATH.read_text())
-    assert metrics["best_metrics"]["roc_auc"] >= 0.83
+    assert metrics["best_metrics"]["roc_auc"] >= 0.84
+    assert metrics["best_metrics"]["recall"] >= 0.65  # tuned threshold catches most churners
+    assert metrics["threshold"] < 0.5
+
+
+def test_model_factors_explain_the_prediction():
+    result = PredictPipeline().predict_one(SAMPLE_CUSTOMERS["high"]["values"])
+    factors = result["model_factors"]
+    assert 3 <= len(factors) <= 5
+    assert factors == sorted(factors, key=lambda f: abs(f["effect"]), reverse=True)
+    assert any(f["feature"] in {"Contract", "tenure", "InternetService"} and f["effect"] > 0 for f in factors)
+    low = PredictPipeline().predict_one(SAMPLE_CUSTOMERS["low"]["values"])["model_factors"]
+    assert sum(f["effect"] for f in low) < 0
+
+
+def test_revenue_at_risk():
+    from src.pipeline.predict_pipeline import revenue_at_risk
+
+    assert revenue_at_risk(0.5, 100) == 600
+    result = PredictPipeline().predict_one(SAMPLE_CUSTOMERS["high"]["values"])
+    assert result["revenue_at_risk_12m"] == round(result["probability"] * 95.5 * 12, 2)
+
+
+def test_batch_scoring_skips_bad_rows_and_sorts():
+    import pandas as pd
+
+    from src.config import ROOT
+
+    df = pd.read_csv(ROOT / "data" / "sample_batch.csv")
+    df.loc[2, "Contract"] = "Lifetime"
+    scored, errors = PredictPipeline().predict_batch(df)
+    assert len(scored) == len(df) - 1
+    assert errors == ["Row 3: Contract must be one of: Month-to-month, One year, Two year"]
+    assert scored["churn_probability"].is_monotonic_decreasing
+    assert df.loc[2, "customerID"] not in set(scored["customerID"])
+    assert {"risk_band", "revenue_at_risk_12m", "top_driver", "predicted_churn"} <= set(scored.columns)
+
+
+def test_blank_total_charges_for_new_customer():
+    values = dict(SAMPLE_CUSTOMERS["high"]["values"], tenure="0", TotalCharges=" ")
+    assert CustomData.from_dict(values).fields["TotalCharges"] == 0.0
