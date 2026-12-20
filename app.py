@@ -1,171 +1,125 @@
-#from src.logger import logging
+"""Flask web app and JSON API for the churn model.
 
-#logging.info("Application Started")
-#from src.logger import logging
-#from src.exception import CustomException
-#import sys
+Run:  python app.py   (or: gunicorn app:app)
+"""
 
-#try:
- #   logging.info("Application Started")
-  #  a = 10
-   # b = 0
-    #c = a / b
+import json
+import os
 
-#except Exception as e:
- #   logging.info("An error occurred")
-  #  raise CustomException(e, sys)
-#from src.components.data_ingestion import DataIngestion
+from flask import Flask, jsonify, render_template, request
 
-#if __name__ == "__main__":
- #   obj = DataIngestion()
+from src.config import ALLOWED_VALUES, METRICS_PATH
+from src.pipeline.predict_pipeline import PredictPipeline, ValidationError
 
-  #  train_path, test_path = obj.initiate_data_ingestion()
+app = Flask(__name__)
+application = app  # for WSGI servers that look for "application"
+pipeline = PredictPipeline()
 
-  #  print(train_path)
-   # print(test_path)
+SAMPLE_CUSTOMERS = {
+    "high": {
+        "label": "New fibre customer, month-to-month",
+        "values": {
+            "gender": "Female", "SeniorCitizen": "0", "Partner": "No", "Dependents": "No",
+            "tenure": "3", "PhoneService": "Yes", "MultipleLines": "No",
+            "InternetService": "Fiber optic", "OnlineSecurity": "No", "OnlineBackup": "No",
+            "DeviceProtection": "No", "TechSupport": "No", "StreamingTV": "Yes",
+            "StreamingMovies": "Yes", "Contract": "Month-to-month", "PaperlessBilling": "Yes",
+            "PaymentMethod": "Electronic check", "MonthlyCharges": "95.50", "TotalCharges": "280.00",
+        },
+    },
+    "medium": {
+        "label": "Senior, 5 months in, DSL",
+        "values": {
+            "gender": "Male", "SeniorCitizen": "1", "Partner": "Yes", "Dependents": "No",
+            "tenure": "5", "PhoneService": "Yes", "MultipleLines": "Yes",
+            "InternetService": "DSL", "OnlineSecurity": "No", "OnlineBackup": "Yes",
+            "DeviceProtection": "No", "TechSupport": "No", "StreamingTV": "No",
+            "StreamingMovies": "No", "Contract": "Month-to-month", "PaperlessBilling": "No",
+            "PaymentMethod": "Mailed check", "MonthlyCharges": "62.10", "TotalCharges": "310.50",
+        },
+    },
+    "low": {
+        "label": "Loyal 5-year customer, 2-year contract",
+        "values": {
+            "gender": "Female", "SeniorCitizen": "0", "Partner": "Yes", "Dependents": "Yes",
+            "tenure": "60", "PhoneService": "Yes", "MultipleLines": "Yes",
+            "InternetService": "DSL", "OnlineSecurity": "Yes", "OnlineBackup": "Yes",
+            "DeviceProtection": "Yes", "TechSupport": "Yes", "StreamingTV": "No",
+            "StreamingMovies": "No", "Contract": "Two year", "PaperlessBilling": "No",
+            "PaymentMethod": "Credit card (automatic)", "MonthlyCharges": "70.00",
+            "TotalCharges": "4200.00",
+        },
+    },
+}
 
-#from src.components.data_ingestion import DataIngestion
-#from src.components.data_transformation import DataTransformation
+LABELS = {
+    "gender": "Gender", "SeniorCitizen": "Senior citizen", "Partner": "Partner",
+    "Dependents": "Dependents", "tenure_band": "Tenure (months)", "PhoneService": "Phone service",
+    "MultipleLines": "Multiple lines", "InternetService": "Internet service",
+    "OnlineSecurity": "Online security", "OnlineBackup": "Online backup",
+    "DeviceProtection": "Device protection", "TechSupport": "Tech support",
+    "StreamingTV": "Streaming TV", "StreamingMovies": "Streaming movies", "Contract": "Contract",
+    "PaperlessBilling": "Paperless billing", "PaymentMethod": "Payment method",
+}
 
-#if __name__ == "__main__":
 
- #   ingestion = DataIngestion()
+def model_metrics():
+    try:
+        with open(METRICS_PATH) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
 
-  #  train_path, test_path = ingestion.initiate_data_ingestion()
 
- #   transformation = DataTransformation()
-
-  #  train_arr, test_arr, preprocessor_path = transformation.initiate_data_transformation(
-  #      train_path,
-  #      test_path
- #   )
-
-  #  print(train_arr.shape)
-   # print(test_arr.shape)
-  #  print(preprocessor_path)
-
-#from src.components.data_ingestion import DataIngestion
-#from src.components.data_transformation import DataTransformation
-#from src.components.model_trainer import ModelTrainer
-
-#if __name__ == "__main__":
-
-  #  ingestion = DataIngestion()
-
- #   train_path, test_path = ingestion.initiate_data_ingestion()
-
-  #  transformation = DataTransformation()
-
-#    train_arr, test_arr, _ = transformation.initiate_data_transformation(
- #       train_path,
-  #      test_path
- #   )
-
-  #  trainer = ModelTrainer()
-
- #   accuracy = trainer.initiate_model_trainer(
-  #      train_arr,
- #       test_arr
- #   )
-
-#    print("\nFinal Accuracy:", accuracy)
-#from src.pipeline.predict_pipeline import PredictPipeline, CustomData
-
-#if __name__ == "__main__":
-
- #   data = CustomData(
-  #      gender="Female",
-   #     SeniorCitizen=0,
-    #    Partner="Yes",
-     #   Dependents="No",
-      #  tenure=12,
-       # PhoneService="Yes",
-        #MultipleLines="No",
-  #      InternetService="Fiber optic",
- #       OnlineSecurity="No",
-
-#        OnlineBackup="Yes",
- 
- #       DeviceProtection="No",
- #       TechSupport="No",
- #       StreamingTV="Yes",
- #       StreamingMovies="Yes",
- #       Contract="Month-to-month",
- #       PaperlessBilling="Yes",
-  #      PaymentMethod="Electronic check",
- #       MonthlyCharges=85.5,
- #       TotalCharges=1026.0
-#    )
-
- #   pred_df = data.get_data_as_dataframe()
-
-  #  pipeline = PredictPipeline()
-
- #   prediction, probability = pipeline.predict(pred_df)
-
-  #  risk = probability[0][1] * 100
-
- #   print("Prediction:", prediction[0])
- #   print(f"Churn Probability: {risk:.2f}%")
-
-from flask import Flask, render_template, request
-
-from src.pipeline.predict_pipeline import PredictPipeline, CustomData
-
-application = Flask(__name__)
-app = application
+def render(values=None, result=None, error=None):
+    return render_template(
+        "home.html",
+        options=ALLOWED_VALUES,
+        values=values or SAMPLE_CUSTOMERS["high"]["values"],
+        samples=SAMPLE_CUSTOMERS,
+        labels=LABELS,
+        result=result,
+        error=error,
+        metrics=model_metrics(),
+    )
 
 
 @app.route("/")
 def index():
-    return render_template("home.html")
+    sample = request.args.get("sample")
+    if sample in SAMPLE_CUSTOMERS:
+        return render(values=SAMPLE_CUSTOMERS[sample]["values"])
+    return render()
 
 
-@app.route("/predict", methods=["GET","POST"])
+@app.route("/predict", methods=["GET", "POST"])
 def predict():
     if request.method == "GET":
-        return render_template("home.html")
-    data = CustomData(
+        return render()
+    values = request.form.to_dict()
+    try:
+        result = pipeline.predict_one(values)
+    except ValidationError as e:
+        return render(values=values, error=str(e)), 400
+    return render(values=values, result=result)
 
-        gender=request.form.get("gender"),
-        SeniorCitizen=int(request.form.get("SeniorCitizen")),
-        Partner=request.form.get("Partner"),
-        Dependents=request.form.get("Dependents"),
-        tenure=float(request.form.get("tenure")),
-        PhoneService=request.form.get("PhoneService"),
-        MultipleLines=request.form.get("MultipleLines"),
-        InternetService=request.form.get("InternetService"),
-        OnlineSecurity=request.form.get("OnlineSecurity"),
-        OnlineBackup=request.form.get("OnlineBackup"),
-        DeviceProtection=request.form.get("DeviceProtection"),
-        TechSupport=request.form.get("TechSupport"),
-        StreamingTV=request.form.get("StreamingTV"),
-        StreamingMovies=request.form.get("StreamingMovies"),
-        Contract=request.form.get("Contract"),
-        PaperlessBilling=request.form.get("PaperlessBilling"),
-        PaymentMethod=request.form.get("PaymentMethod"),
-        MonthlyCharges=float(request.form.get("MonthlyCharges")),
-        TotalCharges=float(request.form.get("TotalCharges"))
-    )
 
-    pred_df = data.get_data_as_dataframe()
+@app.route("/api/predict", methods=["POST"])
+def api_predict():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Send a JSON object with the customer's fields"}), 400
+    try:
+        return jsonify(pipeline.predict_one(payload))
+    except ValidationError as e:
+        return jsonify({"error": str(e)}), 400
 
-    pipeline = PredictPipeline()
 
-    prediction, probability = pipeline.predict(pred_df)
+@app.route("/health")
+def health():
+    m = model_metrics()
+    return jsonify({"status": "ok", "model": m["best_model"] if m else None})
 
-    risk = probability[0][1] * 100
-
-    if prediction[0] == 1:
-        result = "Customer is likely to Churn"
-    else:
-        result = "Customer is likely to Stay"
-
-    return render_template(
-        "home.html",
-        prediction=result,
-        probability=round(risk, 2)
-    )
 
 if __name__ == "__main__":
-    app.run(debug=False)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)

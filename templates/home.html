@@ -1,243 +1,146 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Customer Churn Prediction</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <style>
-        body{
-            background:#f4f6f9;
-        }
-
-        .card{
-            border-radius:15px;
-            box-shadow:0 5px 15px rgba(0,0,0,.15);
-        }
-
-        h2{
-            font-weight:bold;
-            color:#0d6efd;
-        }
-
-        label{
-            font-weight:600;
-        }
-    </style>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Churn Prediction</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5f6b7a; --line:#e3e8ef; --bg:#f5f7fb; --brand:#2f5bea;
+          --high:#d64545; --medium:#e2a03f; --low:#2f9e6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:18px 32px;
+           display:flex; align-items:center; justify-content:space-between; }
+  header h1 { font-size:20px; margin:0; }
+  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  .badge { font-size:12px; background:#eef2ff; color:var(--brand); padding:6px 10px; border-radius:999px; }
+  main { display:grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap:24px; padding:24px 32px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 22px; }
+  h2 { font-size:15px; margin:0 0 14px; }
+  .samples { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .samples a { font-size:12px; text-decoration:none; color:var(--ink); border:1px solid var(--line);
+               padding:6px 10px; border-radius:8px; background:#fafbfd; }
+  .samples a:hover { border-color:var(--brand); }
+  fieldset { border:none; padding:0; margin:0 0 14px; }
+  legend { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:8px; }
+  .grid { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px 14px; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  select, input { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:7px;
+                  font-size:13px; background:#fff; color:var(--ink); }
+  button { background:var(--brand); color:#fff; border:none; border-radius:8px; padding:10px 22px;
+           font-size:14px; cursor:pointer; }
+  .error { background:#fdecec; color:#9b1c1c; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:13px; }
+  .result-top { display:flex; align-items:center; gap:18px; }
+  .gauge { width:120px; height:120px; border-radius:50%; display:grid; place-items:center;
+           background: conic-gradient(var(--c) calc(var(--p) * 1%), #edf0f5 0); }
+  .gauge div { width:92px; height:92px; border-radius:50%; background:#fff; display:grid; place-items:center;
+               font-size:24px; font-weight:700; }
+  .band { display:inline-block; font-weight:600; padding:4px 10px; border-radius:999px; color:#fff; font-size:13px; }
+  .verdict { font-size:17px; font-weight:600; margin:6px 0 0; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:.05em; }
+  .bar { height:6px; background:#edf0f5; border-radius:3px; margin-top:4px; }
+  .bar span { display:block; height:6px; border-radius:3px; background:var(--high); }
+  .muted { color:var(--muted); font-size:13px; }
+  .metrics { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+  .metric { background:#fafbfd; border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .metric b { display:block; font-size:18px; }
+  .metric span { font-size:11px; color:var(--muted); text-transform:uppercase; }
+  .stack { display:flex; flex-direction:column; gap:24px; }
+</style>
 </head>
 <body>
+<header>
+  <div>
+    <h1>Customer Churn Prediction</h1>
+    <p>Score a telecom customer's churn risk, see why, and get the retention action to take.</p>
+  </div>
+  {% if metrics %}<span class="badge">Model: {{ metrics.best_model }} · ROC-AUC {{ "%.3f"|format(metrics.best_metrics.roc_auc) }}</span>{% endif %}
+</header>
+<main>
+  <section class="card">
+    <h2>Customer profile</h2>
+    <div class="samples">
+      <span class="muted">Try a sample:</span>
+      {% for key, s in samples.items() %}<a href="/?sample={{ key }}">{{ s.label }}</a>{% endfor %}
+    </div>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form action="/predict" method="POST" id="customer-form">
+      {% macro sel(name, label) %}
+        <div><label for="{{ name }}">{{ label }}</label>
+        <select id="{{ name }}" name="{{ name }}">
+          {% for o in options[name] %}<option value="{{ o }}" {% if values.get(name)|string == o|string %}selected{% endif %}>{% if name == 'SeniorCitizen' %}{{ 'Yes' if o == 1 else 'No' }}{% else %}{{ o }}{% endif %}</option>{% endfor %}
+        </select></div>
+      {% endmacro %}
+      {% macro num(name, label, step='1') %}
+        <div><label for="{{ name }}">{{ label }}</label>
+        <input id="{{ name }}" type="number" min="0" step="{{ step }}" name="{{ name }}" value="{{ values.get(name, '') }}" required></div>
+      {% endmacro %}
+      <fieldset><legend>Demographics</legend><div class="grid">
+        {{ sel('gender','Gender') }}{{ sel('SeniorCitizen','Senior citizen') }}{{ sel('Partner','Partner') }}
+        {{ sel('Dependents','Dependents') }}{{ num('tenure','Tenure (months)') }}
+      </div></fieldset>
+      <fieldset><legend>Services</legend><div class="grid">
+        {{ sel('PhoneService','Phone service') }}{{ sel('MultipleLines','Multiple lines') }}{{ sel('InternetService','Internet service') }}
+        {{ sel('OnlineSecurity','Online security') }}{{ sel('OnlineBackup','Online backup') }}{{ sel('DeviceProtection','Device protection') }}
+        {{ sel('TechSupport','Tech support') }}{{ sel('StreamingTV','Streaming TV') }}{{ sel('StreamingMovies','Streaming movies') }}
+      </div></fieldset>
+      <fieldset><legend>Contract &amp; billing</legend><div class="grid">
+        {{ sel('Contract','Contract') }}{{ sel('PaperlessBilling','Paperless billing') }}{{ sel('PaymentMethod','Payment method') }}
+        {{ num('MonthlyCharges','Monthly charges ($)','0.01') }}{{ num('TotalCharges','Total charges ($)','0.01') }}
+      </div></fieldset>
+      <button type="submit">Predict churn risk</button>
+    </form>
+  </section>
 
-<div class="container mt-5 mb-5">
+  <div class="stack">
+  <section class="card" id="result">
+    <h2>Prediction</h2>
+    {% if result %}
+      {% set pct = (result.probability * 100)|round(1) %}
+      {% set colour = {'High':'var(--high)','Medium':'var(--medium)','Low':'var(--low)'}[result.risk_band] %}
+      <div class="result-top">
+        <div class="gauge" style="--p:{{ pct }}; --c:{{ colour }}"><div>{{ pct }}%</div></div>
+        <div>
+          <span class="band" style="background:{{ colour }}">{{ result.risk_band }} risk</span>
+          <p class="verdict">{{ 'Likely to churn' if result.churn else 'Likely to stay' }}</p>
+          <p class="muted">Probability this customer leaves, from the trained model.</p>
+        </div>
+      </div>
+      {% if result.drivers %}
+      <table>
+        <tr><th>Risk driver</th><th>Segment churn</th><th>Retention action</th></tr>
+        {% for d in result.drivers %}
+        <tr>
+          <td><b>{{ labels.get(d.feature, d.feature) }}</b>: {{ 'Yes' if (d.feature == 'SeniorCitizen' and d.value == '1') else d.value }}</td>
+          <td>{{ (d.segment_churn_rate*100)|round(0)|int }}% vs {{ (d.overall_churn_rate*100)|round(0)|int }}% avg
+              <div class="bar"><span style="width:{{ (d.segment_churn_rate*100)|round(0) }}%"></span></div></td>
+          <td>{{ d.action or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <p class="muted">No attribute of this customer is in a high-churn segment.</p>
+      {% endif %}
+    {% else %}
+      <p class="muted">Fill in the profile (or pick a sample) and press <b>Predict churn risk</b>.</p>
+    {% endif %}
+  </section>
 
-<div class="card p-4">
-
-<h2 class="text-center mb-4">
-Customer Churn Prediction
-</h2>
-
-<form action="/predict" method="POST">
-
-<div class="row">
-
-<div class="col-md-6 mb-3">
-<label>Gender</label>
-<select class="form-select" name="gender">
-<option value="Male">Male</option>
-<option value="Female">Female</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Senior Citizen</label>
-<select class="form-select" name="SeniorCitizen">
-<option value="0">No</option>
-<option value="1">Yes</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Partner</label>
-<select class="form-select" name="Partner">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Dependents</label>
-<select class="form-select" name="Dependents">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Tenure (Months)</label>
-<input type="number" class="form-control" name="tenure" required>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Phone Service</label>
-<select class="form-select" name="PhoneService">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Multiple Lines</label>
-<select class="form-select" name="MultipleLines">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-<option value="No phone service">No phone service</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Internet Service</label>
-<select class="form-select" name="InternetService">
-<option value="DSL">DSL</option>
-<option value="Fiber optic">Fiber optic</option>
-<option value="No">No</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Online Security</label>
-<select class="form-select" name="OnlineSecurity">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-<option value="No internet service">No internet service</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Online Backup</label>
-<select class="form-select" name="OnlineBackup">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-<option value="No internet service">No internet service</option>
-</select>
-</div>
-<div class="col-md-6 mb-3">
-<label>Device Protection</label>
-<select class="form-select" name="DeviceProtection">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-<option value="No internet service">No internet service</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Tech Support</label>
-<select class="form-select" name="TechSupport">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-<option value="No internet service">No internet service</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Streaming TV</label>
-<select class="form-select" name="StreamingTV">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-<option value="No internet service">No internet service</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Streaming Movies</label>
-<select class="form-select" name="StreamingMovies">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-<option value="No internet service">No internet service</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Contract</label>
-<select class="form-select" name="Contract">
-<option value="Month-to-month">Month-to-month</option>
-<option value="One year">One year</option>
-<option value="Two year">Two year</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Paperless Billing</label>
-<select class="form-select" name="PaperlessBilling">
-<option value="Yes">Yes</option>
-<option value="No">No</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Payment Method</label>
-<select class="form-select" name="PaymentMethod">
-<option value="Electronic check">Electronic check</option>
-<option value="Mailed check">Mailed check</option>
-<option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
-<option value="Credit card (automatic)">Credit card (automatic)</option>
-</select>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Monthly Charges</label>
-<input type="number" step="0.01" class="form-control" name="MonthlyCharges" required>
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Total Charges</label>
-<input type="number" step="0.01" class="form-control" name="TotalCharges" required>
-</div>
-
-</div>
-
-<div class="text-center mt-4">
-<button type="submit" class="btn btn-primary btn-lg px-5">
-Predict Churn
-</button>
-</div>
-
-</form>
-
-{% if prediction %}
-
-<div class="alert alert-info mt-4 text-center">
-
-<h4>{{ prediction }}</h4>
-
-<h5>Churn Probability : {{ probability }}%</h5>
-
-{% if probability >= 50 %}
-<div class="progress mt-3">
-<div class="progress-bar bg-danger"
-role="progressbar"
-style="width: {{ probability }}%">
-{{ probability }}%
-</div>
-</div>
-{% else %}
-<div class="progress mt-3">
-<div class="progress-bar bg-success"
-role="progressbar"
-style="width: {{ probability }}%">
-{{ probability }}%
-</div>
-</div>
-{% endif %}
-
-</div>
-
-{% endif %}
-
-</div>
-
-</div>
-
+  {% if metrics %}
+  <section class="card">
+    <h2>Model performance (held-out test set, {{ metrics.test_rows }} customers)</h2>
+    <div class="metrics">
+      <div class="metric"><b>{{ "%.3f"|format(metrics.best_metrics.roc_auc) }}</b><span>ROC-AUC</span></div>
+      <div class="metric"><b>{{ "%.1f"|format(metrics.best_metrics.accuracy*100) }}%</b><span>Accuracy</span></div>
+      <div class="metric"><b>{{ "%.2f"|format(metrics.best_metrics.f1) }}</b><span>F1 (churn)</span></div>
+    </div>
+    <p class="muted">Best of {{ metrics.models|length }} models compared, chosen by ROC-AUC.</p>
+  </section>
+  {% endif %}
+  </div>
+</main>
 </body>
 </html>

@@ -1,0 +1,231 @@
+{
+  "overall": 0.2654,
+  "features": {
+    "gender": {
+      "Female": {
+        "rate": 0.2663,
+        "count": 2801
+      },
+      "Male": {
+        "rate": 0.2644,
+        "count": 2833
+      }
+    },
+    "SeniorCitizen": {
+      "0": {
+        "rate": 0.237,
+        "count": 4714
+      },
+      "1": {
+        "rate": 0.4109,
+        "count": 920
+      }
+    },
+    "Partner": {
+      "No": {
+        "rate": 0.3277,
+        "count": 2905
+      },
+      "Yes": {
+        "rate": 0.199,
+        "count": 2729
+      }
+    },
+    "Dependents": {
+      "No": {
+        "rate": 0.3135,
+        "count": 3955
+      },
+      "Yes": {
+        "rate": 0.1519,
+        "count": 1679
+      }
+    },
+    "PhoneService": {
+      "No": {
+        "rate": 0.2415,
+        "count": 559
+      },
+      "Yes": {
+        "rate": 0.268,
+        "count": 5075
+      }
+    },
+    "MultipleLines": {
+      "No": {
+        "rate": 0.2503,
+        "count": 2685
+      },
+      "No phone service": {
+        "rate": 0.2415,
+        "count": 559
+      },
+      "Yes": {
+        "rate": 0.2879,
+        "count": 2390
+      }
+    },
+    "InternetService": {
+      "DSL": {
+        "rate": 0.1869,
+        "count": 1937
+      },
+      "Fiber optic": {
+        "rate": 0.4209,
+        "count": 2483
+      },
+      "No": {
+        "rate": 0.0725,
+        "count": 1214
+      }
+    },
+    "OnlineSecurity": {
+      "No": {
+        "rate": 0.4194,
+        "count": 2797
+      },
+      "No internet service": {
+        "rate": 0.0725,
+        "count": 1214
+      },
+      "Yes": {
+        "rate": 0.1442,
+        "count": 1623
+      }
+    },
+    "OnlineBackup": {
+      "No": {
+        "rate": 0.4013,
+        "count": 2442
+      },
+      "No internet service": {
+        "rate": 0.0725,
+        "count": 1214
+      },
+      "Yes": {
+        "rate": 0.2159,
+        "count": 1978
+      }
+    },
+    "DeviceProtection": {
+      "No": {
+        "rate": 0.3896,
+        "count": 2472
+      },
+      "No internet service": {
+        "rate": 0.0725,
+        "count": 1214
+      },
+      "Yes": {
+        "rate": 0.2279,
+        "count": 1948
+      }
+    },
+    "TechSupport": {
+      "No": {
+        "rate": 0.4175,
+        "count": 2771
+      },
+      "No internet service": {
+        "rate": 0.0725,
+        "count": 1214
+      },
+      "Yes": {
+        "rate": 0.1516,
+        "count": 1649
+      }
+    },
+    "StreamingTV": {
+      "No": {
+        "rate": 0.3311,
+        "count": 2226
+      },
+      "No internet service": {
+        "rate": 0.0725,
+        "count": 1214
+      },
+      "Yes": {
+        "rate": 0.3054,
+        "count": 2194
+      }
+    },
+    "StreamingMovies": {
+      "No": {
+        "rate": 0.336,
+        "count": 2217
+      },
+      "No internet service": {
+        "rate": 0.0725,
+        "count": 1214
+      },
+      "Yes": {
+        "rate": 0.3005,
+        "count": 2203
+      }
+    },
+    "Contract": {
+      "Month-to-month": {
+        "rate": 0.4275,
+        "count": 3102
+      },
+      "One year": {
+        "rate": 0.1108,
+        "count": 1173
+      },
+      "Two year": {
+        "rate": 0.0287,
+        "count": 1359
+      }
+    },
+    "PaperlessBilling": {
+      "No": {
+        "rate": 0.1602,
+        "count": 2303
+      },
+      "Yes": {
+        "rate": 0.338,
+        "count": 3331
+      }
+    },
+    "PaymentMethod": {
+      "Bank transfer (automatic)": {
+        "rate": 0.1616,
+        "count": 1244
+      },
+      "Credit card (automatic)": {
+        "rate": 0.1492,
+        "count": 1213
+      },
+      "Electronic check": {
+        "rate": 0.4574,
+        "count": 1891
+      },
+      "Mailed check": {
+        "rate": 0.1928,
+        "count": 1286
+      }
+    },
+    "tenure_band": {
+      "0-6": {
+        "rate": 0.5222,
+        "count": 1170
+      },
+      "7-12": {
+        "rate": 0.3721,
+        "count": 567
+      },
+      "13-24": {
+        "rate": 0.2861,
+        "count": 818
+      },
+      "25-48": {
+        "rate": 0.2023,
+        "count": 1290
+      },
+      "49+": {
+        "rate": 0.0995,
+        "count": 1789
+      }
+    }
+  }
+}

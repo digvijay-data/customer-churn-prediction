@@ -1,24 +1,27 @@
-# Virtual Environment
+# Virtual environment
 venv/
+.venv/
 .env
 
-# Python Cache
+# Python
 __pycache__/
 *.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Logs and training by-products
+logs/
+catboost_info/
+artifacts/data.csv
+artifacts/train.csv
+artifacts/test.csv
 
 # Jupyter
 .ipynb_checkpoints/
 
-# Logs
-logs/
-
-# Model Artifacts (optional)
-# artifacts/
-
-# IDE
+# IDE / OS
 .vscode/
 .idea/
-
-# OS Files
 .DS_Store
 Thumbs.db

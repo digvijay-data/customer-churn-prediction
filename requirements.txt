@@ -1,11 +1,10 @@
-pandas
-numpy
-scikit-learn
-matplotlib
-seaborn
-flask
-xgboost
-catboost
-lightgbm
-joblib
-dill
+pandas>=2.0
+numpy>=2.0
+scikit-learn==1.10.0  # pinned: artifacts/model.pkl was trained with this version
+xgboost>=2.0
+catboost>=1.2
+lightgbm==4.7.0
+dill>=0.3.7
+flask>=3.0
+gunicorn>=22.0
+matplotlib>=3.7
